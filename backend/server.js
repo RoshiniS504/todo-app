@@ -11,13 +11,12 @@ const DATA_FILE = path.join(__dirname, 'todos.json');
 app.use(cors());
 app.use(express.json());
 
-// Helper function to read todos from JSON file
+// Helper: read todos from JSON file
 async function readTodos() {
   try {
     const data = await fs.readFile(DATA_FILE, 'utf8');
     return JSON.parse(data);
   } catch (error) {
-    // If file doesn't exist, create it with empty array
     if (error.code === 'ENOENT') {
       await writeTodos([]);
       return [];
@@ -26,56 +25,75 @@ async function readTodos() {
   }
 }
 
-// Helper function to write todos to JSON file
+// Helper: write todos to JSON file
 async function writeTodos(todos) {
   await fs.writeFile(DATA_FILE, JSON.stringify(todos, null, 2), 'utf8');
 }
 
-// Helper to generate unique ID
+// Helper: generate unique ID
 function generateId() {
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
 }
 
-// GET /api/todos - List all todos
+// Helper: validate priority
+function isValidPriority(p) {
+  return ['low', 'medium', 'high'].includes(p.toLowerCase());
+}
+
+// Helper: normalize tags (string -> array)
+function normalizeTags(tags) {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return tags.map(t => t.trim()).filter(Boolean);
+  if (typeof tags === 'string') return tags.split(',').map(t => t.trim()).filter(Boolean);
+  return [];
+}
+
+// Helper: normalize subtasks
+function normalizeSubtasks(subtasks) {
+  if (!subtasks || !Array.isArray(subtasks)) return [];
+  return subtasks.map(s => ({
+    id: s.id || generateId(),
+    text: (s.text || '').toString().trim(),
+    done: typeof s.done === 'boolean' ? s.done : false,
+  })).filter(s => s.text);
+}
+
+// GET /api/todos — list all
 app.get('/api/todos', async (req, res, next) => {
   try {
     const todos = await readTodos();
-    // Return todos sorted by createdAt descending
-    const sortedTodos = [...todos].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    res.json(sortedTodos);
-  } catch (error) {
-    next(error);
+    const sorted = [...todos].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    res.json(sorted);
+  } catch (err) {
+    next(err);
   }
 });
 
-// GET /api/todos/:id - Get single todo
+// GET /api/todos/:id — get single
 app.get('/api/todos/:id', async (req, res, next) => {
   try {
     const todos = await readTodos();
     const todo = todos.find(t => t.id === req.params.id);
-    if (!todo) {
-      return res.status(404).json({ error: 'Todo not found' });
-    }
+    if (!todo) return res.status(404).json({ error: 'Todo not found' });
     res.json(todo);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 });
 
-// POST /api/todos - Create a new todo
+// POST /api/todos — create
 app.post('/api/todos', async (req, res, next) => {
   try {
-    const { title, description, priority, dueDate } = req.body;
+    const { title, description, priority, dueDate, tags, subtasks } = req.body;
 
-    // Input Validation
     if (!title || typeof title !== 'string' || title.trim() === '') {
       return res.status(400).json({ error: 'Title is required and must be a non-empty string' });
     }
-    const validPriorities = ['low', 'medium', 'high'];
-    if (!priority || !validPriorities.includes(priority.toLowerCase())) {
+    if (!priority || !isValidPriority(priority)) {
       return res.status(400).json({ error: 'Priority is required and must be one of: low, medium, high' });
     }
 
+    const now = new Date().toISOString();
     const todos = await readTodos();
     const newTodo = {
       id: generateId(),
@@ -84,87 +102,101 @@ app.post('/api/todos', async (req, res, next) => {
       completed: false,
       priority: priority.toLowerCase(),
       dueDate: dueDate || null,
-      createdAt: new Date().toISOString()
+      tags: normalizeTags(tags),
+      subtasks: normalizeSubtasks(subtasks),
+      createdAt: now,
+      updatedAt: now,
     };
 
     todos.push(newTodo);
     await writeTodos(todos);
-
     res.status(201).json(newTodo);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 });
 
-// PUT /api/todos/:id - Update an existing todo
+// PUT /api/todos/:id — full update
 app.put('/api/todos/:id', async (req, res, next) => {
   try {
-    const { title, description, completed, priority, dueDate } = req.body;
+    const { title, description, completed, priority, dueDate, tags, subtasks } = req.body;
     const todos = await readTodos();
-    const todoIndex = todos.findIndex(t => t.id === req.params.id);
+    const idx = todos.findIndex(t => t.id === req.params.id);
 
-    if (todoIndex === -1) {
-      return res.status(404).json({ error: 'Todo not found' });
-    }
+    if (idx === -1) return res.status(404).json({ error: 'Todo not found' });
 
-    // Input Validation
     if (title !== undefined && (!title || typeof title !== 'string' || title.trim() === '')) {
       return res.status(400).json({ error: 'Title must be a non-empty string' });
     }
-    if (priority !== undefined) {
-      const validPriorities = ['low', 'medium', 'high'];
-      if (!validPriorities.includes(priority.toLowerCase())) {
-        return res.status(400).json({ error: 'Priority must be one of: low, medium, high' });
-      }
+    if (priority !== undefined && !isValidPriority(priority)) {
+      return res.status(400).json({ error: 'Priority must be one of: low, medium, high' });
     }
     if (completed !== undefined && typeof completed !== 'boolean') {
       return res.status(400).json({ error: 'Completed status must be a boolean value' });
     }
 
+    const existing = todos[idx];
     const updatedTodo = {
-      ...todos[todoIndex],
-      title: title !== undefined ? title.trim() : todos[todoIndex].title,
-      description: description !== undefined ? description.toString().trim() : todos[todoIndex].description,
-      completed: completed !== undefined ? completed : todos[todoIndex].completed,
-      priority: priority !== undefined ? priority.toLowerCase() : todos[todoIndex].priority,
-      dueDate: dueDate !== undefined ? dueDate : todos[todoIndex].dueDate
+      ...existing,
+      title: title !== undefined ? title.trim() : existing.title,
+      description: description !== undefined ? description.toString().trim() : existing.description,
+      completed: completed !== undefined ? completed : existing.completed,
+      priority: priority !== undefined ? priority.toLowerCase() : existing.priority,
+      dueDate: dueDate !== undefined ? dueDate : existing.dueDate,
+      tags: tags !== undefined ? normalizeTags(tags) : (existing.tags || []),
+      subtasks: subtasks !== undefined ? normalizeSubtasks(subtasks) : (existing.subtasks || []),
+      updatedAt: new Date().toISOString(),
     };
 
-    todos[todoIndex] = updatedTodo;
+    todos[idx] = updatedTodo;
     await writeTodos(todos);
-
     res.json(updatedTodo);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 });
 
-// DELETE /api/todos/:id - Delete a todo
+// PATCH /api/todos/:id/toggle — toggle completed status only
+app.patch('/api/todos/:id/toggle', async (req, res, next) => {
+  try {
+    const todos = await readTodos();
+    const idx = todos.findIndex(t => t.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Todo not found' });
+
+    todos[idx] = {
+      ...todos[idx],
+      completed: !todos[idx].completed,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await writeTodos(todos);
+    res.json(todos[idx]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/todos/:id — delete
 app.delete('/api/todos/:id', async (req, res, next) => {
   try {
     const todos = await readTodos();
-    const todoIndex = todos.findIndex(t => t.id === req.params.id);
+    const idx = todos.findIndex(t => t.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Todo not found' });
 
-    if (todoIndex === -1) {
-      return res.status(404).json({ error: 'Todo not found' });
-    }
-
-    const deletedTodo = todos.splice(todoIndex, 1)[0];
+    const [deleted] = todos.splice(idx, 1);
     await writeTodos(todos);
-
-    res.json({ success: true, message: 'Todo deleted successfully', deletedTodo });
-  } catch (error) {
-    next(error);
+    res.json({ success: true, message: 'Todo deleted successfully', deletedTodo: deleted });
+  } catch (err) {
+    next(err);
   }
 });
 
-// Error handling middleware
+// Global error handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ error: 'Something went wrong on the server' });
 });
 
-// Start Server
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
