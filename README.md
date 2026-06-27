@@ -1,100 +1,4 @@
-# TaskStream – Full‑Stack Multi‑Page Todo Application
-
-TaskStream is a premium full‑stack Todo application featuring a glass‑morphic dark‑mode interface. It uses a native multi‑page React architecture powered by Vite and a Node.js + Express backend with file‑based JSON storage.
-
----
-
-## Tech Stack
-- **Frontend**: React v18, Vite, HTML5, vanilla CSS (glass‑morphic design system)
-- **Backend**: Node.js, Express, CORS
-- **Database**: Local JSON file (`todos.json`)
-- **Package Management**: npm
-
----
-
-## Folder Structure
-```
-/todo-app
-  /backend
-    ├─ package.json      # Backend dependencies & scripts
-    ├─ server.js         # Express server & routes
-    ├─ todos.json        # Local data store
-    └─ README.md        # API documentation
-  /frontend
-    ├─ package.json      # Frontend dependencies & scripts
-    ├─ vite.config.js    # Vite multi‑page configuration
-    ├─ index.html        # Todo list page
-    ├─ todo.html         # Todo detail page
-    └─ src/
-        ├─ index.jsx     # Entry for index.html (mounts App.jsx)
-        ├─ todo.jsx      # Entry for todo.html (mounts TodoDetailApp.jsx)
-        ├─ App.jsx       # List page component
-        ├─ TodoDetailApp.jsx # Detail page component
-        └─ index.css     # Styling and design tokens
-  .gitignore
-  README.md
-```
-
----
-
-## Installation & Setup
-1. **Prerequisite** – Ensure Node.js (v14 or newer) is installed.
-2. **Backend**
-   - Open a terminal in the project root and change to the `backend` folder.
-   - Install required packages: `npm install`.
-   - Start the server: `npm run dev`. It listens on port 5000 and reloads on changes.
-3. **Frontend**
-   - Open another terminal and change to the `frontend` folder.
-   - Install frontend packages: `npm install`.
-   - Launch the Vite development server: `npm run dev`. The app will be served at `http://localhost:5173`.
-4. Open the displayed URL in your browser to explore the Todo application.
-
----
-
-## Assumptions & Design Decisions
-- **Single‑User** – No authentication; all users share the same JSON store.
-- **Storage** – Data persisted in a local JSON file using Node’s async `fs.promises` API.
-- **Bootstrapping** – If `todos.json` is missing, the server creates an empty array on start‑up.
-- **Multi‑Page Navigation** – Vite builds two separate HTML pages; navigation uses native `<a>` links for full‑page reloads.
-- **Self‑Contained UI** – All icons are inline SVGs, avoiding external icon libraries.
-- **Validation** – Title is required; priority must be `low`, `medium`, or `high`; dates are stored in UTC.
-
----
-
-## Features Implemented
-### Backend (API)
-- JSON file persistence
-- Auto‑sorting by creation date (newest first)
-- Robust input validation
-- Standard REST endpoints: `GET /api/todos`, `GET /api/todos/:id`, `POST /api/todos`, `PUT /api/todos/:id`, `DELETE /api/todos/:id`
-- Proper HTTP status codes and error handling
-- Unique ID generation
-
-### Frontend – Todo List (`index.html`)
-- Glass‑morphic dark‑mode UI
-- Real‑time fetching and display of tasks
-- Inline completion toggles synced to the server
-- Status tabs (All, Active, Completed) and live search
-- Priority badges and formatted dates
-- Collapsible task creation form
-- Inline editing with cancel support
-- Delete with confirmation dialogs
-- Subtle hover animations and transitions
-- Empty‑state illustrations
-- Live task count updates
-- Connection loss alerts
-- Navigation links to detail page
-
-### Frontend – Todo Detail (`todo.html`)
-- ID‑based routing via query parameter
-- Full task detail view with editable fields
-- Delete button with confirmation and auto‑redirect
-- Back‑to‑list navigation
-- Validation of edits and not‑found handling
-
----
-
-*This README is intentionally written in a human‑friendly style without code fences or back‑ticks for commands.*
+# TaskStream — Full-Stack Multi-Page Todo Application
 
 TaskStream is a premium, full-stack Todo application featuring a beautiful glassmorphic dark-mode interface. The project implements a native multi-page React architecture on the frontend powered by Vite, and a Node.js + Express API backend using file-based JSON storage.
 
@@ -138,18 +42,36 @@ TaskStream is a premium, full-stack Todo application featuring a beautiful glass
 
 ## Installation & Setup
 
-To get the application up and running on your local machine, follow these simple steps:
+To run this application locally, you will need to start both the backend server and the frontend development server.
 
-- **Prerequisite**: Ensure Node.js (v14 or newer) is installed on your system.
-- **Backend**:
-  - Open a terminal in the project root and change to the `backend` folder.
-  - Install the required packages (`npm install`).
-  - Launch the server with `npm run dev`; it will listen on port 5000 and automatically reload on changes.
-- **Frontend**:
-  - Open another terminal and switch to the `frontend` directory.
-  - Install the frontend dependencies (`npm install`).
-  - Start the Vite development server (`npm run dev`); the app will be served at `http://localhost:5173`.
-- Once both servers are running, open the provided URL in your browser to explore the Todo application.
+### 1. Run the Backend Server
+1. Navigate into the backend directory:
+   ```bash
+   cd backend
+   ```
+2. Install the backend dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the backend server in development mode (runs on port `5000` with hot-reloading):
+   ```bash
+   npm run dev
+   ```
+
+### 2. Run the Frontend Dev Server
+1. Navigate into the frontend directory:
+   ```bash
+   cd ../frontend
+   ```
+2. Install the frontend dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the Vite development server (runs on port `5173` by default):
+   ```bash
+   npm run dev
+   ```
+4. Open the displayed URL (e.g., `http://localhost:5173`) in your browser.
 
 ---
 
